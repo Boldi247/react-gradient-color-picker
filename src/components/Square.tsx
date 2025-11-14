@@ -59,12 +59,12 @@ const Square = () => {
     }
   }
 
-  // const handleTouchMove = (e: any) => {
-  //   if (dragging && isMobile) {
-  //     document.body.style.overflow = 'hidden'
-  //     handleColor(e)
-  //   }
-  // }
+  const handleTouchMove = (e: any) => {
+    if (dragging) {
+      document.body.style.overflow = 'hidden'
+      handleColor(e)
+    }
+  }
 
   const handleClick = (e: any) => {
     if (!dragging) {
@@ -104,6 +104,7 @@ const Square = () => {
         onMouseDown={handleCanvasDown}
         onTouchStart={handleCanvasDown}
         onMouseMove={(e) => handleMove(e)}
+        onTouchMove={(e) => handleTouchMove(e)}
         id={`rbgcp-square${pickerIdSuffix}`}
         style={{ position: 'relative', cursor: 'ew-cross' }}
         // className="rbgcp-square-wrap"

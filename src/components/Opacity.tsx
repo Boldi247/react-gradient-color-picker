@@ -60,7 +60,11 @@ const Opacity = () => {
   return (
     <div
       onMouseDown={handleDown}
+      onMouseUp={stopDragging}
+      onTouchEnd={stopDragging}
+      onTouchStart={handleDown}
       onMouseMove={(e) => handleMove(e)}
+      onTouchMove={(e) => handleMove(e)}
       style={{
         height: 14,
         marginTop: 17,

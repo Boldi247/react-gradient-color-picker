@@ -15,7 +15,8 @@ export const safeBounds = (e: any) => {
 
 export function getHandleValue(e: any, barSize: number) {
   const { offsetLeft, clientWidth } = safeBounds(e)
-  const pos = e.clientX - offsetLeft - barSize / 2
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX
+  const pos = clientX - offsetLeft - barSize / 2
   const adjuster = clientWidth - 18
   const bounded = formatInputValues(pos, 0, adjuster)
   return Math.round(bounded / (adjuster / 100))

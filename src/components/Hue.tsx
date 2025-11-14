@@ -61,6 +61,9 @@ const Hue = () => {
         position: 'relative',
       }}
       onMouseMove={(e) => handleMove(e)}
+      onTouchMove={(e) => handleMove(e)}
+      onMouseUp={stopDragging}
+      onTouchEnd={stopDragging}
       id={`rbgcp-hue-wrap${pickerIdSuffix}`}
       // className="rbgcp-hue-wrap"
     >
@@ -83,6 +86,8 @@ const Hue = () => {
           boxSizing: 'border-box',
         }}
         onMouseDown={handleDown}
+        onTouchStart={handleDown}
+        onTouchEnd={stopDragging}
         id={`rbgcp-hue-handle${pickerIdSuffix}`}
       />
       <canvas

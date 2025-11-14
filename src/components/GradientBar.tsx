@@ -1,10 +1,10 @@
 /* eslint-disable react/no-array-index-key */
 /* eslint-disable react/jsx-no-leaked-render */
 /* eslint-disable jsx-a11y/no-static-element-interactions */
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { getHandleValue } from '../utils/utils.js'
 import { usePicker } from '../context.js'
-import { low, high } from '../utils/formatters.js'
+import { low, high, formatInputValues } from '../utils/formatters.js'
 import { GradientProps } from '../shared/types.js'
 
 export const Handle = ({
@@ -41,30 +41,17 @@ export const Handle = ({
     setDragging(true)
   }
 
-  // const handleFocus = () => {
-  //   setInFocus('gpoint')
-  //   setSelectedColor(i)
-  // }
-
-  // const handleBlur = () => {
-  //   setInFocus(null)
-  // }
-
   return (
     <div
-      // tabIndex={0}
-      // onBlur={handleBlur}
-      // onFocus={handleFocus}
       onMouseDown={(e) => handleDown(e)}
+      onTouchStart={(e) => handleDown(e)}
       id={`rbgcp-gradient-handle-${i}${pickerIdSuffix}`}
-      // className="rbgcp-gradient-handle-wrap"
       style={{
         ...defaultStyles.rbgcpGradientHandleWrap,
         left: (left ?? 0) * leftMultiplyer,
       }}
     >
       <div
-        // className="rbgcp-gradient-handle"
         style={{
           ...defaultStyles.rbgcpGradientHandle,
           ...(isSelected
@@ -105,7 +92,7 @@ const GradientBar = () => {
   } = usePicker()
   const { barSize } = config
   const [dragging, setDragging] = useState(false)
-  // const [inFocus, setInFocus] = useState<string | null>(null)
+  const barRef = useRef<HTMLDivElement>(null)
 
   function force90degLinear(color: string) {
     return color.replace(
@@ -123,13 +110,6 @@ const GradientBar = () => {
     createGradientStr(newColors)
   }
 
-  // useEffect(() => {
-  //   const selectedEl = window?.document?.getElementById(
-  //     `gradient-handle-${selectedColor}`
-  //   )
-  //   if (selectedEl) selectedEl.focus()
-  // }, [selectedColor])
-
   const stopDragging = () => {
     setDragging(false)
   }
@@ -140,19 +120,20 @@ const GradientBar = () => {
     setDragging(true)
   }
 
-  const handleMove = (e: any) => {
-    if (dragging) handleGradient(currentColor, getHandleValue(e, barSize))
-  }
-
-  // const handleKeyboard = (e: any) => {
-  //   if (isGradient) {
-  //     if (e.keyCode === 8) {
-  //       if (inFocus === 'gpoint') {
-  //         deletePoint()
-  //       }
-  //     }
-  //   }
-  // }
+  const handleMove = useCallback(
+    (e: any) => {
+      if (dragging && barRef.current) {
+        const rect = barRef.current.getBoundingClientRect()
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX
+        const pos = clientX - rect.left
+        const adjuster = rect.width - 18
+        const bounded = formatInputValues(pos, 0, adjuster)
+        const left = Math.round(bounded / (adjuster / 100))
+        handleGradient(currentColor, left)
+      }
+    },
+    [dragging, barSize, handleGradient, currentColor]
+  )
 
   const handleUp = () => {
     stopDragging()
@@ -160,13 +141,25 @@ const GradientBar = () => {
 
   useEffect(() => {
     window.addEventListener('mouseup', handleUp)
-    // window?.addEventListener('keydown', handleKeyboard)
+    window.addEventListener('touchend', handleUp)
 
     return () => {
       window.removeEventListener('mouseup', handleUp)
-      // window?.removeEventListener('keydown', handleKeyboard)
+      window.removeEventListener('touchend', handleUp)
     }
-  })
+  }, [])
+
+  useEffect(() => {
+    if (dragging) {
+      window.addEventListener('mousemove', handleMove)
+      window.addEventListener('touchmove', handleMove, { passive: false })
+    }
+
+    return () => {
+      window.removeEventListener('mousemove', handleMove)
+      window.removeEventListener('touchmove', handleMove)
+    }
+  }, [dragging, handleMove])
 
   return (
     <div
@@ -177,9 +170,9 @@ const GradientBar = () => {
         position: 'relative',
       }}
       id={`rbgcp-gradient-bar${pickerIdSuffix}`}
-      // className="rbgcp-gradient-bar"
     >
       <div
+        ref={barRef}
         style={{
           height: 14,
           borderRadius: 10,
@@ -187,9 +180,8 @@ const GradientBar = () => {
           backgroundImage: force90degLinear(value),
         }}
         onMouseDown={(e) => handleDown(e)}
-        onMouseMove={(e) => handleMove(e)}
+        onTouchStart={(e) => handleDown(e)}
         id={`rbgcp-gradient-bar-canvas${pickerIdSuffix}`}
-        // className="rbgcp-gradient-bar-canvas"
       />
       {colors?.map((c: any, i) => (
         <Handle
